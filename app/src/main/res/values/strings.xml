@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Guia FF Campeonatos</string>
+    <string name="hero_title">GUIA FF CAMPEONATOS</string>
+    <string name="hero_subtitle">Encontre torneios confiáveis de Free Fire valendo dinheiro real!</string>
+    <string name="badge_trusted">CONFIÁVEL</string>
+    <string name="badge_community">COMUNIDADE</string>
+    <string name="badge_closed">ENCERRADO</string>
+    <string name="cta_register">SE INSCREVER (ATALHO DIRETO)</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_safety">Segurança</string>
+    <string name="nav_community">Comunidade</string>
+    <string name="auth_cta">Entrar com Google</string>
+    <string name="auth_subtitle">Acesse atalhos verificados, salve seus torneios favoritos e divulgue os derbys da sua guilda.</string>
+    <string name="safety_title">AVISOS DE SEGURANÇA</string>
+    <string name="safety_subtitle">Como identificar golpes antes de entrar em qualquer campeonato.</string>
+    <string name="community_title">DERBYS DA COMUNIDADE</string>
+    <string name="community_subtitle">Divulgue torneios e derbys da sua guilda para outros jogadores.</string>
+    <string name="action_publish_derby">Divulgar Derby</string>
+    <string name="action_report_scam">Denunciar Golpe</string>
+    <string name="action_sign_out">Sair</string>
+    <string name="cd_app_logo">Logo Guia FF Campeonatos</string>
+    <string name="cd_hero_banner">Arena de campeonatos de Free Fire</string>
+    <string name="cd_safety_banner">Escudo de segurança anti-golpe</string>
+    <string name="cd_community_banner">Arena de derbys da comunidade</string>
+    <string name="cd_empty_search">Nenhum torneio encontrado</string>
+    <string name="cd_bookmark">Salvar torneio</string>
+    <string name="cd_share">Compartilhar torneio</string>
+    <string name="cd_copy_link">Copiar link de inscrição</string>
+    <string name="cd_close_dialog">Fechar</string>
+    <string name="cd_back">Voltar</string>
+    <string name="cd_verified_badge">Selo verificado confiável</string>
+    <string name="cd_edit_derby">Editar derby</string>
+    <string name="cd_delete_derby">Excluir derby</string>
+    <string name="cd_close_derby">Encerrar inscrições</string>
+</resources>

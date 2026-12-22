@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "VerifiedTournament": {
+      "title": "VerifiedTournament",
+      "description": "Curated verified Free Fire tournament published by editors.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "organizer": { "type": "string" },
+        "prizeLabel": { "type": "string" },
+        "prizeValueCents": { "type": "integer" },
+        "entryFeeLabel": { "type": "string" },
+        "scheduleDate": { "type": "string" },
+        "scheduleTime": { "type": "string" },
+        "dateBucket": { "type": "string", "enum": ["HOJE", "SEMANA", "MES"] },
+        "region": { "type": "string", "enum": ["BR", "LATAM", "NORTE", "NORDESTE", "SUDESTE", "SUL"] },
+        "mode": { "type": "string", "enum": ["SOLO", "DUO", "SQUAD", "DERBY"] },
+        "platform": { "type": "string", "enum": ["DISCORD", "GAMETV", "FORMULARIO", "WHATSAPP", "OUTRO"] },
+        "registrationUrl": { "type": "string", "format": "uri" },
+        "payoutHistory": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "organizer", "prizeLabel", "prizeValueCents", "entryFeeLabel", "scheduleDate", "scheduleTime", "dateBucket", "region", "mode", "platform", "registrationUrl", "payoutHistory", "verified", "featured"]
+    },
+    "CommunityDerby": {
+      "title": "CommunityDerby",
+      "description": "Guild derby or tournament published by the Free Fire community after AI verification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "guildName": { "type": "string" },
+        "title": { "type": "string" },
+        "prizeLabel": { "type": "string" },
+        "prizeValueCents": { "type": "integer" },
+        "entryFeeLabel": { "type": "string" },
+        "mode": { "type": "string", "enum": ["SOLO", "DUO", "SQUAD", "DERBY"] },
+        "region": { "type": "string", "enum": ["BR", "LATAM", "NORTE", "NORDESTE", "SUDESTE", "SUL"] },
+        "scheduleDate": { "type": "string" },
+        "scheduleTime": { "type": "string" },
+        "platform": { "type": "string", "enum": ["DISCORD", "GAMETV", "FORMULARIO", "WHATSAPP", "OUTRO"] },
+        "registrationUrl": { "type": "string", "format": "uri" },
+        "description": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public", "private", "removed"] },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED", "BANNED"] },
+        "verifiedBadge": { "type": "boolean" },
+        "aiVerdict": { "type": "string", "enum": ["TRUSTED", "SUSPICIOUS", "SCAM_PROVEN", "PENDING"] },
+        "aiRiskScore": { "type": "integer" },
+        "aiSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "authorName", "guildName", "title", "prizeLabel", "prizeValueCents", "entryFeeLabel", "mode", "region", "scheduleDate", "scheduleTime", "platform", "registrationUrl", "visibility", "status", "verifiedBadge", "createdAt", "updatedAt"]
+    },
+    "OrganizerBan": {
+      "title": "OrganizerBan",
+      "description": "Permanent ban record preventing an organizer account from creating new tournaments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "organizerName": { "type": "string" },
+        "bannedTournamentTitle": { "type": "string" },
+        "reason": { "type": "string" },
+        "evidenceSummary": { "type": "string" },
+        "aiRiskScore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PERMANENT_BANNED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "organizerName", "bannedTournamentTitle", "reason", "aiRiskScore", "status", "createdAt"]
+    },
+    "BannedAlert": {
+      "title": "BannedAlert",
+      "description": "Public warning record listing a scam tournament/organizer removed from the platform.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "tournamentName": { "type": "string" },
+        "organizerName": { "type": "string" },
+        "suspiciousUrl": { "type": "string" },
+        "reason": { "type": "string" },
+        "testimonial": { "type": "string" },
+        "aiRiskScore": { "type": "integer" },
+        "aiSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["BANNED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "tournamentName", "organizerName", "reason", "aiRiskScore", "aiSummary", "status", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User-saved tournament or derby shortcut.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string" },
+        "title": { "type": "string" },
+        "prizeLabel": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["VERIFIED", "COMMUNITY"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tournamentId", "title", "prizeLabel", "sourceType", "createdAt"]
+    },
+    "SafetyProgress": {
+      "title": "SafetyProgress",
+      "description": "User's anti-scam verification checklist progress.",
+      "type": "object",
+      "properties": {
+        "checkedIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["checkedIds", "updatedAt"]
+    },
+    "ScamReport": {
+      "title": "ScamReport",
+      "description": "User-submitted report of a suspicious tournament or scam link analyzed by AI.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "tournamentName": { "type": "string" },
+        "organizerName": { "type": "string" },
+        "suspiciousUrl": { "type": "string", "format": "uri" },
+        "reason": { "type": "string" },
+        "hasProofImage": { "type": "boolean" },
+        "aiVerdict": { "type": "string", "enum": ["TRUSTED", "SUSPICIOUS", "SCAM_PROVEN", "PENDING"] },
+        "aiRiskScore": { "type": "integer" },
+        "aiSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "ANALYZED", "BANNED_CONFIRMED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "tournamentName", "suspiciousUrl", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/verified_tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/VerifiedTournament" },
+      "description": "Read-only verified tournament directory filtered by verified == true."
+    },
+    "/community_derbys/{derbyId}": {
+      "schema": { "$ref": "#/entities/CommunityDerby" },
+      "description": "Community-submitted guild derbys with AI verification metadata."
+    },
+    "/organizer_bans/{userId}": {
+      "schema": { "$ref": "#/entities/OrganizerBan" },
+      "description": "Permanent ban records blocking scammer accounts from creating new tournaments."
+    },
+    "/banned_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/BannedAlert" },
+      "description": "Public wall of removed/banned scam tournaments and testimonials."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Per-user saved tournament bookmarks."
+    },
+    "/users/{userId}/safety_progress/{docId}": {
+      "schema": { "$ref": "#/entities/SafetyProgress" },
+      "description": "Per-user anti-scam checklist state."
+    },
+    "/scam_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ScamReport" },
+      "description": "Per-user suspicious tournament reports with AI analysis results."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Guia FF Campeonatos",
+  "description": "Guia e agregador de campeonatos verificados de Free Fire valendo dinheiro real, com atalhos seguros, filtros, alertas anti-golpe e mural de derbys da comunidade.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

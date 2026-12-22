@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 300 && url.matches('^https://[^\\s]+$');
+    }
+
+    function isOrganizerBanned(userId) {
+      return exists(/databases/$(database)/documents/organizer_bans/$(userId));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidCommunityDerby(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.guildName is string && data.guildName.size() >= 2 && data.guildName.size() <= 60 &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 80 &&
+        data.prizeLabel is string && data.prizeLabel.size() >= 2 && data.prizeLabel.size() <= 40 &&
+        data.prizeValueCents is int && data.prizeValueCents >= 0 && data.prizeValueCents <= 100000000 &&
+        data.entryFeeLabel is string && data.entryFeeLabel.size() >= 2 && data.entryFeeLabel.size() <= 40 &&
+        data.mode in ['SOLO', 'DUO', 'SQUAD', 'DERBY'] &&
+        data.region in ['BR', 'LATAM', 'NORTE', 'NORDESTE', 'SUDESTE', 'SUL'] &&
+        data.scheduleDate is string && data.scheduleDate.size() >= 4 && data.scheduleDate.size() <= 40 &&
+        data.scheduleTime is string && data.scheduleTime.size() >= 3 && data.scheduleTime.size() <= 16 &&
+        data.platform in ['DISCORD', 'GAMETV', 'FORMULARIO', 'WHATSAPP', 'OUTRO'] &&
+        isValidHttpsUrl(data.registrationUrl) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 400)) &&
+        data.visibility in ['public', 'private', 'removed'] &&
+        data.status in ['OPEN', 'CLOSED', 'BANNED'] &&
+        data.verifiedBadge is bool &&
+        (!('aiVerdict' in data) || data.aiVerdict in ['TRUSTED', 'SUSPICIOUS', 'SCAM_PROVEN', 'PENDING']) &&
+        (!('aiRiskScore' in data) || (data.aiRiskScore is int && data.aiRiskScore >= 0 && data.aiRiskScore <= 100)) &&
+        (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 400)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganizerBan(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 80 &&
+        data.bannedTournamentTitle is string && data.bannedTournamentTitle.size() >= 3 && data.bannedTournamentTitle.size() <= 100 &&
+        data.reason is string && data.reason.size() >= 10 && data.reason.size() <= 500 &&
+        (!('evidenceSummary' in data) || (data.evidenceSummary is string && data.evidenceSummary.size() <= 500)) &&
+        data.aiRiskScore is int && data.aiRiskScore >= 75 && data.aiRiskScore <= 100 &&
+        data.status == 'PERMANENT_BANNED' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBannedAlert(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+        data.tournamentName is string && data.tournamentName.size() >= 3 && data.tournamentName.size() <= 100 &&
+        data.organizerName is string && data.organizerName.size() >= 2 && data.organizerName.size() <= 80 &&
+        (!('suspiciousUrl' in data) || (data.suspiciousUrl is string && data.suspiciousUrl.size() <= 300)) &&
+        data.reason is string && data.reason.size() >= 10 && data.reason.size() <= 500 &&
+        (!('testimonial' in data) || (data.testimonial is string && data.testimonial.size() <= 500)) &&
+        data.aiRiskScore is int && data.aiRiskScore >= 75 && data.aiRiskScore <= 100 &&
+        data.aiSummary is string && data.aiSummary.size() >= 5 && data.aiSummary.size() <= 400 &&
+        data.status == 'BANNED' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.tournamentId is string && isValidId(data.tournamentId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.prizeLabel is string && data.prizeLabel.size() >= 1 && data.prizeLabel.size() <= 40 &&
+        data.sourceType in ['VERIFIED', 'COMMUNITY'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSafetyProgress(data) {
+      return data.checkedIds is list &&
+        data.checkedIds.size() <= 10 &&
+        (data.checkedIds.size() == 0 || data.checkedIds[0] is string) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScamReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+        data.tournamentName is string && data.tournamentName.size() >= 3 && data.tournamentName.size() <= 100 &&
+        (!('organizerName' in data) || (data.organizerName is string && data.organizerName.size() <= 80)) &&
+        data.suspiciousUrl is string && data.suspiciousUrl.size() >= 4 && data.suspiciousUrl.size() <= 300 &&
+        data.reason is string && data.reason.size() >= 10 && data.reason.size() <= 500 &&
+        (!('hasProofImage' in data) || data.hasProofImage is bool) &&
+        (!('aiVerdict' in data) || data.aiVerdict in ['TRUSTED', 'SUSPICIOUS', 'SCAM_PROVEN', 'PENDING']) &&
+        (!('aiRiskScore' in data) || (data.aiRiskScore is int && data.aiRiskScore >= 0 && data.aiRiskScore <= 100)) &&
+        (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 400)) &&
+        data.status in ['SUBMITTED', 'ANALYZED', 'BANNED_CONFIRMED'] &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Verified Tournaments (Curated Read-Only Directory) ---
+    match /verified_tournaments/{tournamentId} {
+      allow get: if isSignedIn() && isValidId(tournamentId) && existing().verified == true;
+      allow list: if isSignedIn() && existing().verified == true;
+      allow create, update, delete: if false;
+    }
+
+    // --- Community Guild Derbys & Tournaments ---
+    match /community_derbys/{derbyId} {
+      allow get: if isSignedIn() && isValidId(derbyId) &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+        (existing().visibility == 'public' || existing().ownerId == request.auth.uid);
+
+      // Permanent Ban Enforcement: banned organizer UIDs cannot create any tournament!
+      allow create: if isSignedIn() &&
+        isValidId(derbyId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().verifiedBadge == false &&
+        incoming().status == 'OPEN' &&
+        incoming().visibility in ['public', 'private'] &&
+        incoming().keys().hasAll([
+          'ownerId', 'authorName', 'guildName', 'title', 'prizeLabel',
+          'prizeValueCents', 'entryFeeLabel', 'mode', 'region',
+          'scheduleDate', 'scheduleTime', 'platform', 'registrationUrl',
+          'visibility', 'status', 'verifiedBadge', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'authorName', 'guildName', 'title', 'prizeLabel',
+          'prizeValueCents', 'entryFeeLabel', 'mode', 'region',
+          'scheduleDate', 'scheduleTime', 'platform', 'registrationUrl',
+          'description', 'visibility', 'status', 'verifiedBadge',
+          'aiVerdict', 'aiRiskScore', 'aiSummary', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidCommunityDerby(incoming()) &&
+        !isOrganizerBanned(request.auth.uid);
+
+      allow update: if isSignedIn() &&
+        isValidCommunityDerby(incoming()) &&
+        isValidId(derbyId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().verifiedBadge == existing().verifiedBadge &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        (
+          // Action: Edit details while OPEN
+          (
+            existing().status == 'OPEN' &&
+            incoming().status == 'OPEN' &&
+            incoming().visibility in ['public', 'private'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'guildName', 'title', 'prizeLabel', 'prizeValueCents', 'entryFeeLabel',
+              'mode', 'region', 'scheduleDate', 'scheduleTime', 'platform',
+              'registrationUrl', 'description', 'visibility',
+              'aiVerdict', 'aiRiskScore', 'aiSummary', 'updatedAt'
+            ])
+          ) ||
+          // Action: Close derby (terminal lock)
+          (
+            existing().status == 'OPEN' &&
+            incoming().status == 'CLOSED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Remove tournament as BANNED when scam confirmed
+          (
+            existing().status != 'BANNED' &&
+            incoming().status == 'BANNED' &&
+            incoming().visibility == 'removed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'visibility', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(derbyId) && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Permanent Organizer Bans (irreversible once created) ---
+    match /organizer_bans/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().status == 'PERMANENT_BANNED';
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PERMANENT_BANNED' &&
+        incoming().keys().hasAll([
+          'userId', 'organizerName', 'bannedTournamentTitle', 'reason',
+          'aiRiskScore', 'status', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'organizerName', 'bannedTournamentTitle', 'reason',
+          'evidenceSummary', 'aiRiskScore', 'status', 'createdAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        isValidOrganizerBan(incoming());
+      // Permanent bans cannot be undone or edited by clients
+      allow update, delete: if false;
+    }
+
+    // --- Public Banned Scam Alerts Wall (immutable evidence log) ---
+    match /banned_alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().status == 'BANNED';
+      allow list: if isSignedIn() && existing().status == 'BANNED';
+      allow create: if isSignedIn() &&
+        isValidId(alertId) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'BANNED' &&
+        incoming().keys().hasAll([
+          'reporterId', 'tournamentName', 'organizerName', 'reason',
+          'aiRiskScore', 'aiSummary', 'status', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'reporterId', 'tournamentName', 'organizerName', 'suspiciousUrl',
+          'reason', 'testimonial', 'aiRiskScore', 'aiSummary', 'status', 'createdAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        isValidBannedAlert(incoming());
+      allow update, delete: if false;
+    }
+
+    // --- Per-User Bookmarks ---
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow get: if isOwner(userId) && isValidId(bookmarkId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(bookmarkId) &&
+        incoming().keys().hasAll(['tournamentId', 'title', 'prizeLabel', 'sourceType', 'createdAt']) &&
+        incoming().keys().hasOnly(['tournamentId', 'title', 'prizeLabel', 'sourceType', 'createdAt']) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        isValidBookmark(incoming());
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(bookmarkId);
+    }
+
+    // --- Per-User Safety Checklist Progress ---
+    match /users/{userId}/safety_progress/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(docId) &&
+        incoming().keys().hasAll(['checkedIds', 'updatedAt']) &&
+        incoming().keys().hasOnly(['checkedIds', 'updatedAt']) &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        isValidSafetyProgress(incoming());
+      allow update: if isOwner(userId) &&
+        isValidSafetyProgress(incoming()) &&
+        isValidId(docId) &&
+        incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['checkedIds', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    // --- Per-User Scam Reports ---
+    match /scam_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(reportId) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status in ['SUBMITTED', 'ANALYZED', 'BANNED_CONFIRMED'] &&
+        incoming().keys().hasAll(['reporterId', 'tournamentName', 'suspiciousUrl', 'reason', 'status', 'createdAt']) &&
+        incoming().keys().hasOnly([
+          'reporterId', 'tournamentName', 'organizerName', 'suspiciousUrl', 'reason',
+          'hasProofImage', 'aiVerdict', 'aiRiskScore', 'aiSummary', 'status', 'createdAt'
+        ]) &&
+        incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+        isValidScamReport(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+    }
+  }
+}
